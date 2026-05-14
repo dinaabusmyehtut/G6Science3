@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Science Ultimate Challenge - Part 3</title>
+    <style>
+        :root {
+            --primary-color: #e67e22;
+            --secondary-color: #3498db;
+            --bg-color: #2c3e50;
+            --text-color: #ecf0f1;
+            --card-bg: rgba(44, 62, 80, 0.9);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: linear-gradient(135deg, #2c3e50 25%, #34495e 25%, #34495e 50%, #2c3e50 50%, #2c3e50 75%, #34495e 75%, #34495e 100%);
+            background-size: 40px 40px;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            border-top: 5px solid var(--primary-color);
+            text-align: center;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 15px;
+            background: #1a252f;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.5s ease-out;
+        }
+
+        #timer {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .timer-red {
+            color: #e74c3c !important;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        #question-text {
+            font-size: 1.6rem;
+            margin-bottom: 2.5rem;
+            line-height: 1.4;
+            color: #fff;
+            background: rgba(0,0,0,0.2);
+            padding: 1.5rem;
+            border-radius: 10px;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            background: #34495e;
+            border: none;
+            padding: 1.2rem;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.2rem;
+            text-align: left;
+            padding-left: 2rem;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            background: #3e5871;
+            transform: scale(1.02);
+        }
+
+        .option-btn.correct {
+            background: #27ae60 !important;
+        }
+
+        .option-btn.wrong {
+            background: #c0392b !important;
+        }
+
+        #essay-input {
+            width: 100%;
+            padding: 1.5rem;
+            border-radius: 10px;
+            border: 2px solid #34495e;
+            background: #1a252f;
+            color: white;
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        #submit-essay {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1.2rem 3rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        #feedback {
+            margin-top: 1.5rem;
+            font-size: 1.3rem;
+            font-weight: bold;
+            min-height: 2.5rem;
+        }
+
+        #score-screen {
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .score-val {
+            font-size: 5rem;
+            color: var(--primary-color);
+            margin: 2rem 0;
+            font-weight: 900;
+        }
+
+        .restart-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 1.5rem 3rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="quiz-section">
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="timer">20</div>
+        <div id="question-text">Initializing Final Challenge...</div>
+        
+        <div id="options" class="options-container"></div>
+        
+        <div id="essay-container" class="hidden">
+            <textarea id="essay-input" rows="4" placeholder="Enter your scientific explanation..."></textarea>
+            <button id="submit-essay">Verify Answer</button>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <div id="score-screen">
+        <h1>Ultimate Challenge Complete!</h1>
+        <p>Your Final Achievement Score:</p>
+        <div class="score-val" id="final-score">0 / 0</div>
+        <p id="motivational-msg" style="font-size: 1.4rem;"></p>
+        <button class="restart-btn" onclick="location.reload()">Restart Challenge</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+      {"type": "mcq", "question": "Which of the following are inorganic materials in soil?", "options": ["Rocks, air, water", "Plants, animals, air", "Decomposers, plants, humus"], "answer": "Rocks, air, water"},
+      {"type": "mcq", "question": "__________ is an important stopover for millions of migratory birds every year in Egypt.", "options": ["Red Sea", "Mediterranean Sea", "Indian Ocean", "Pacific Ocean"], "answer": "Red Sea"},
+      {"type": "mcq", "question": "__________ has one of the most extreme environments on Earth.", "options": ["Rivers", "Deserts", "Oceans", "Coasts"], "answer": "Deserts"},
+      {"type": "mcq", "question": "Soil can be made healthy by using __________.", "options": ["Pesticides", "chemical fertilizers", "natural fertilizers", "burning of organic matter"], "answer": "natural fertilizers"},
+      {"type": "mcq", "question": "Which of the following does not cause desertification of soil?", "options": ["Drought", "cutting down trees", "regular irrigation", "overgrazing"], "answer": "regular irrigation"},
+      {"type": "mcq", "question": "Each of the following factors lead to soil depletion except __________.", "options": ["Overgrazing", "chemical fertilizers", "deforestation", "decomposing organisms"], "answer": "decomposing organisms"},
+      {"type": "mcq", "question": "The source of minerals in the soil is __________.", "options": ["humus", "rocks", "water", "air"], "answer": "rocks"},
+      {"type": "mcq", "question": "The adaptation of organisms to the environment leads to __________.", "options": ["their extinction", "their survival", "decreasing their numbers", "their migration"], "answer": "their survival"},
+      {"type": "mcq", "question": "All the following are from soil ingredients except __________.", "options": ["water", "air", "glass", "organic matters"], "answer": "glass"},
+      {"type": "mcq", "question": "Chrysanthemums grow better in the __________ season.", "options": ["Spring", "Winter", "Autumn", "Summer"], "answer": "Winter"},
+      {"type": "mcq", "question": "All the following adaptations help plants that live in the desert to survive except __________.", "options": ["thick stems", "short branched roots", "sharp thorns", "broad leaves"], "answer": "broad leaves"},
+      {"type": "mcq", "question": "The Dorcas gazelle has __________ that helps it to live in the desert.", "options": ["white fur", "thick feathers", "flaky skin", "brown fur"], "answer": "brown fur"},
+      {"type": "mcq", "question": "Soil in the desert is characterized by __________ fertility.", "options": ["high", "low", "medium", "neutral"], "answer": "low"},
+      {"type": "mcq", "question": "A __________ is used to determine wind speed.", "options": ["anemometer", "barometer", "radar", "thermometer"], "answer": "anemometer"},
+      {"type": "mcq", "question": "__________ is the amount of water vapor present in the air.", "options": ["Air density", "Atmospheric pressure", "Humidity", "Temperature"], "answer": "Humidity"},
+      {"type": "mcq", "question": "The density of air molecules increases at the __________ of a mountain.", "options": ["summit", "top", "slope", "midpoint"], "answer": "slope"},
+      {"type": "mcq", "question": "One of the devices used to carry measuring instruments is the __________.", "options": ["thermometer", "weather balloons", "rain gauge", "barometer"], "answer": "weather balloons"},
+      {"type": "mcq", "question": "__________ affects weather and climate.", "options": ["Mountains", "Soil type", "Bodies of water", "All of the previous"], "answer": "All of the previous"},
+      {"type": "mcq", "question": "__________ can be described as very fast.", "options": ["Air density", "Wind", "Humidity", "Temperature"], "answer": "Wind"},
+      {"type": "mcq", "question": "A __________ can write a report on the weather.", "options": ["firefighter", "meteorologist", "astronaut", "pilot"], "answer": "meteorologist"},
+      {"type": "mcq", "question": "Sandstorms occur in __________ regions.", "options": ["polar", "coastal", "desert", "glacial"], "answer": "desert"},
+      {"type": "mcq", "question": "All of the following are damages caused by floods except __________.", "options": ["disruption of the economy", "damage to buildings", "drowning of livestock", "moderation of the weather"], "answer": "moderation of the weather"},
+      {"type": "mcq", "question": "Drought occurs as a result of __________.", "options": ["Moderation of temperature", "High temperature", "Low temperature", "a and c together"], "answer": "High temperature"},
+      {"type": "mcq", "question": "__________ is considered the first step in the process of weather forecasting and understanding how it changes.", "options": ["Data collection", "Data analysis", "Connection between things", "Using maps"], "answer": "Data collection"},
+      {"type": "tf", "question": "Waterlogged soil contain very little air for roots to grow", "answer": true},
+      {"type": "tf", "question": "Large trees can grow in dry soils", "answer": false},
+      {"type": "tf", "question": "Human activities only leads to habitat destruction", "answer": false},
+      {"type": "tf", "question": "When the soil is irrigated regularly, the quality of the crops will increase", "answer": true},
+      {"type": "tf", "question": "Lionfish is an example of invasive species that is found in red sea", "answer": true},
+      {"type": "tf", "question": "Using great amount of fertilizers reduce water pollution", "answer": false},
+      {"type": "tf", "question": "The subsoil which is used for agriculture is used to make the glue like building material", "answer": false},
+      {"type": "tf", "question": "Genetic factors help the Dorcas gazelle to withstand high temperatures.", "answer": true},
+      {"type": "tf", "question": "Minerals are organic ingredients in the soil.", "answer": false},
+      {"type": "tf", "question": "Lifestyles do not affect human growth.", "answer": false},
+      {"type": "tf", "question": "Soil fertility increases as the amount of organic matter in it increases.", "answer": true},
+      {"type": "tf", "question": "All agricultural crops can be grown in the desert environment.", "answer": false},
+      {"type": "tf", "question": "The shape and behavior of living organisms vary according to their habitat and the type of food they depend on.", "answer": true},
+      {"type": "tf", "question": "Flamingos migrate to a salt lake in Turkey, but it suddenly dries up.", "answer": false},
+      {"type": "tf", "question": "Flamingos feed on algae found in freshwater lakes.", "answer": false},
+      {"type": "tf", "question": "Climate change affects the breeding grounds of flamingos.", "answer": true},
+      {"type": "tf", "question": "Energy from the sun is distributed in the same quantity and manner across Earth's surface.", "answer": false},
+      {"type": "tf", "question": "The rate of transpiration from plant leaves decreases in the morning.", "answer": false},
+      {"type": "tf", "question": "Convection causes the movement of water through the water cycle in nature.", "answer": true},
+      {"type": "tf", "question": "Using solar panels is one way to improve agricultural methods.", "answer": true},
+      {"type": "tf", "question": "The rain shadow occurs on the windward side.", "answer": false},
+      {"type": "tf", "question": "Weather is the state of the atmosphere over a long period of time.", "answer": false},
+      {"type": "tf", "question": "Floods occur as a result of severe, dry sandstorms.", "answer": false},
+      {"type": "tf", "question": "Knowing the humidity and wind speed are elements of weather.", "answer": true},
+      {"type": "essay", "question": "It is the weight of the air above an area", "answer": "Atmospheric pressure", "keywords": ["atmospheric pressure", "weight of air"]},
+      {"type": "essay", "question": "A device used to measure atmospheric pressure", "answer": "Barometer", "keywords": ["barometer", "measure atmospheric pressure"]},
+      {"type": "essay", "question": "The amount of water vapor present in the air", "answer": "Humidity", "keywords": ["humidity", "water vapor"]},
+      {"type": "essay", "question": "The science of studying and predicting weather", "answer": "Meteorology", "keywords": ["meteorology", "studying weather", "predicting weather"]},
+      {"type": "essay", "question": "A device used to measure wind speed", "answer": "Anemometer", "keywords": ["anemometer", "wind speed"]},
+      {"type": "essay", "question": "A device that detects the intensity and speed of precipitation and tracks thunderstorms and hurricanes/tornadoes", "answer": "Weather radar", "keywords": ["weather radar", "intensity", "speed", "precipitation", "thunderstorms"]},
+      {"type": "essay", "question": "A shortage of available water for drinking, crops, animals and industry due to long dry weather", "answer": "Drought", "keywords": ["drought", "shortage of water", "dry weather"]},
+      {"type": "essay", "question": "The increase in the flow of water over riverbanks onto the surrounding land", "answer": "Flood", "keywords": ["flood", "flow of water", "riverbanks"]},
+      {"type": "essay", "question": "Very strong winds that blow sand and dust from dry areas such as deserts", "answer": "Sandstorms", "keywords": ["sandstorms", "strong winds", "sand", "dust"]},
+      {"type": "essay", "question": "Give reason: The increase in the inclination of Earth’s surface causes the erosion of the soil", "answer": "Because inclination increases the speed of moving water causing more erosion of the soil", "keywords": ["inclination", "speed", "moving water", "erosion"]},
+      {"type": "essay", "question": "Give reason: Soil scientists and engineers hope to reduce the use of traditional bricks and concrete in building houses", "answer": "Because they need large amount of energy to be manufactured and produce a lot of amount of pollution", "keywords": ["energy", "manufactured", "pollution"]},
+      {"type": "essay", "question": "Give reason: The weather in the Arctic region is very cold", "answer": "Because the sun's rays fall very inclined, so they are distributed over a large area.", "keywords": ["sun's rays", "inclined", "large area"]},
+      {"type": "essay", "question": "Give reason: Groundwater flows from high-altitude areas to low-altitude areas", "answer": "Because gravity pulls water downward from higher places to lower places.", "keywords": ["gravity", "downward", "higher places", "lower places"]},
+      {"type": "essay", "question": "Give reason: Young rabbits resemble their parents", "answer": "Because they inherit genetic factors/traits from their parents.", "keywords": ["inherit", "genetic factors", "traits", "parents"]},
+      {"type": "essay", "question": "Explain: Soil pores", "answer": "Spaces between soil particles that are filled with air or water.", "keywords": ["spaces", "soil particles", "air", "water"]},
+      {"type": "essay", "question": "Explain: Genetic traits", "answer": "Traits that are passed from parents to offspring and controlled by genes/genetic factors.", "keywords": ["passed", "parents to offspring", "genes", "genetic factors"]},
+      {"type": "essay", "question": "Explain: Humus", "answer": "Organic material rich in nutrients formed by the decomposition of dead organisms.", "keywords": ["organic material", "nutrients", "decomposition", "dead organisms"]},
+      {"type": "essay", "question": "Explain: Decomposers", "answer": "Organisms such as fungi, bacteria and earthworms that break down dead plants and animals into nutrients.", "keywords": ["organisms", "break down", "dead plants", "dead animals", "nutrients"]},
+      {"type": "essay", "question": "Explain: Soil", "answer": "The loose layer that covers Earth's surface/crust.", "keywords": ["loose layer", "Earth's surface", "crust"]},
+      {"type": "essay", "question": "Explain: Adaptation", "answer": "A process or trait that helps a living organism survive in its environment.", "keywords": ["process", "trait", "survive", "environment"]},
+      {"type": "essay", "question": "Explain: Transpiration", "answer": "A form of evaporation that occurs from plant leaves through stomata.", "keywords": ["evaporation", "plant leaves", "stomata"]},
+      {"type": "essay", "question": "Explain: Condensation", "answer": "The process in which matter changes from gas state to liquid state when it loses energy.", "keywords": ["gas to liquid", "loses energy"]},
+      {"type": "essay", "question": "Explain: Evaporation", "answer": "The process in which matter changes from liquid state to gas state when it gains energy.", "keywords": ["liquid to gas", "gains energy"]},
+      {"type": "essay", "question": "Explain: Convection", "answer": "Heat transfer in liquids and gases where hot, less dense molecules rise and cooler, denser molecules sink.", "keywords": ["heat transfer", "liquids and gases", "hot rise", "cold sink"]}
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timer;
+    let timeLeft;
+    let isAnswered = false;
+
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options');
+    const essayContainer = document.getElementById('essay-container');
+    const essayInput = document.getElementById('essay-input');
+    const submitEssayBtn = document.getElementById('submit-essay');
+    const feedback = document.getElementById('feedback');
+    const timerDisplay = document.getElementById('timer');
+    const progressBar = document.getElementById('progress-bar');
+    const quizSection = document.getElementById('quiz-section');
+    const scoreScreen = document.getElementById('score-screen');
+    const finalScoreDisplay = document.getElementById('final-score');
+    const motivationalMsg = document.getElementById('motivational-msg');
+
+    function startTimer(seconds) {
+        timeLeft = seconds;
+        timerDisplay.textContent = timeLeft;
+        timerDisplay.classList.remove('timer-red');
+        
+        clearInterval(timer);
+        timer = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+            
+            if (timeLeft <= 5) {
+                timerDisplay.classList.add('timer-red');
+            }
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                if (!isAnswered) {
+                    handleTimeout();
+                }
+            }
+        }, 1000);
+    }
+
+    function handleTimeout() {
+        isAnswered = true;
+        feedback.textContent = "TIMEOUT! Next question incoming...";
+        feedback.style.color = "#e74c3c";
+        setTimeout(nextQuestion, 2000);
+    }
+
+    function loadQuestion() {
+        isAnswered = false;
+        feedback.textContent = "";
+        essayInput.value = "";
+        
+        const q = questions[currentQuestionIndex];
+        questionText.textContent = `${currentQuestionIndex + 1}. ${q.question}`;
+        
+        progressBar.style.width = `${((currentQuestionIndex) / questions.length) * 100}%`;
+
+        if (q.type === 'mcq' || q.type === 'tf') {
+            optionsContainer.classList.remove('hidden');
+            essayContainer.classList.add('hidden');
+            optionsContainer.innerHTML = '';
+            
+            const opts = q.type === 'tf' ? [true, false] : q.options;
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = q.type === 'tf' ? (opt ? "True" : "False") : opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+            startTimer(20);
+        } else {
+            optionsContainer.classList.add('hidden');
+            essayContainer.classList.remove('hidden');
+            startTimer(90);
+        }
+    }
+
+    function checkAnswer(selected, btn) {
+        if (isAnswered) return;
+        isAnswered = true;
+        clearInterval(timer);
+
+        const q = questions[currentQuestionIndex];
+        const correct = q.answer;
+
+        if (selected === correct) {
+            score++;
+            btn.classList.add('correct');
+            feedback.textContent = "Verified! You're a Science Prodigy!";
+            feedback.style.color = "#2ecc71";
+        } else {
+            btn.classList.add('wrong');
+            feedback.textContent = `Verification failed. Correct answer: ${q.type === 'tf' ? (correct ? "True" : "False") : correct}`;
+            feedback.style.color = "#e74c3c";
+        }
+
+        setTimeout(nextQuestion, 2000);
+    }
+
+    function evaluateEssay(studentAnswer, modelAnswer, keywords) {
+        const studentLower = studentAnswer.toLowerCase();
+        const modelLower = modelAnswer.toLowerCase();
+        
+        let matches = 0;
+        keywords.forEach(kw => {
+            if (studentLower.includes(kw.toLowerCase())) {
+                matches++;
+            }
+        });
+
+        const scorePercentage = matches / keywords.length;
+        
+        if (scorePercentage >= 0.5 || studentLower.includes(modelLower)) {
+            return {
+                correct: true,
+                feedback: "Correct! Your scientific reasoning is flawless."
+            };
+        } else {
+            return {
+                correct: false,
+                feedback: `Keep refining! Focus on these concepts: ${keywords.join(', ')}.`
+            };
+        }
+    }
+
+    submitEssayBtn.onclick = () => {
+        if (isAnswered) return;
+        const studentAnswer = essayInput.value.trim();
+        if (!studentAnswer) return;
+
+        isAnswered = true;
+        clearInterval(timer);
+
+        const q = questions[currentQuestionIndex];
+        const result = evaluateEssay(studentAnswer, q.answer, q.keywords);
+
+        if (result.correct) {
+            score++;
+            feedback.style.color = "#2ecc71";
+        } else {
+            feedback.style.color = "#e74c3c";
+        }
+        feedback.textContent = result.feedback;
+
+        setTimeout(nextQuestion, 3000);
+    };
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showScore();
+        }
+    }
+
+    function showScore() {
+        quizSection.classList.add('hidden');
+        scoreScreen.style.display = 'block';
+        finalScoreDisplay.textContent = `${score} / ${questions.length}`;
+        
+        const percentage = (score / questions.length) * 100;
+        if (percentage >= 80) {
+            motivationalMsg.textContent = "PHENOMENAL! You have mastered the final challenge of Grade 6 Science! 🎓💎";
+        } else if (percentage >= 50) {
+            motivationalMsg.textContent = "CERTIFIED! You've passed the ultimate test, showing great scientific potential! 📜";
+        } else {
+            motivationalMsg.textContent = "CHALLENGE COMPLETED! You've faced the toughest questions. Review your notes and come back stronger! 📚";
+        }
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
